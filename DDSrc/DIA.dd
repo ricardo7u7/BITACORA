@@ -1,0 +1,73 @@
+Use DataDict.pkg
+
+Open DIA
+Open REGISTRO
+Open USUARIO
+Open PERIODO
+
+Object DIA is a ValidationTable
+    Procedure Fill_List
+        Forward Send Fill_List
+        Send Add_Table_Value "LUNES"
+        Send Add_Table_Value "MARTES"
+        Send Add_Table_Value "MIERCOLES"
+        Send Add_Table_Value "JUEVES"
+        Send Add_Table_Value "VIERNES"
+        Send Add_Table_Value "SABADO"
+        Send Add_Table_Value "DOMINGO"
+    End_Procedure
+End_Object
+
+Class DIA_DataDictionary is a DataDictionary
+    
+    Procedure Creating
+        Forward Send Creating
+            Local String sQ 
+            Local Handle hdbc69 hstmt69
+            Local Number nProx 
+            
+            Move '' to sQ
+            Move 0  to nProx
+            Append sQ " SELECT MAX(NUMERO) FROM DIA " 
+            SQLFileConnect DIA to hdbc69
+            SQLOpen hdbc69 to hstmt69
+            SQLExecDirect hstmt69 sQ
+            Repeat
+               SQLFileFetch hstmt69
+               If (SQLResult) Begin
+                  Get SQLColumnValue of hstmt69   1 to nProx
+               End
+            Until (not(SQLResult))
+            SQLClose hstmt69
+            SQLDisconnect hdbc69
+            
+            Move (nProx+1) to DIA.NUMERO
+    End_Procedure
+    
+    Procedure Construct_Object
+        Forward Send Construct_Object
+        Set Main_File to DIA.File_Number
+
+        Set Add_Server_File to PERIODO.File_Number
+
+        Set Add_Client_File to REGISTRO.File_Number
+
+        Set Foreign_Field_Option DD_KEYFIELD DD_NOPUT to True
+        Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to True
+        Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
+        Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
+
+        Set Field_Value_Table Field DIA.NOMBRE to DIA
+        Set Field_Class_Name Field DIA.NOMBRE to "Combo"
+
+        Set Field_Checkbox_Values Field DIA.COMPLETADO_SN to "S" "N"
+        Set Field_Class_Name Field DIA.COMPLETADO_SN to "Checkbox"
+
+    End_Procedure
+
+    Procedure Field_Defaults
+        Forward Send Field_Defaults
+        Set Field_Changed_Value Field DIA.COMPLETADO_SN to "N"
+    End_Procedure
+
+End_Class

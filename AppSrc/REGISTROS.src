@@ -1,0 +1,125 @@
+//**************************************************************
+// WindowsProject.tpl for Spanish translated by Moose Software (www.moose-software.com) 
+// 28/10/2008 revised for VDF 14.1 by Moose Software  
+// 13/07/2010 Revised for VDF 16.0 by Moose Software
+// 05/02/2012 Revised for VDF 17.0 by Moose Software
+// 13/06/2013 Revised for VDF 17.1 by Moose Software
+// 02/05/2014 Revised for VDF 18.0 by Moose Software
+//*************************************************************************************
+Use DFAllEnt.pkg
+Use cCJStandardCommandBarSystem.pkg
+
+Object oHtmlHelp is a cHtmlHelp
+End_Object
+
+Object oApplication is a cApplication
+    Set peHelpType to htHtmlHelp
+End_Object
+
+Object oToolTipController is a cToolTipController
+    Move Self to ghoToolTipController
+End_Object
+
+Use oEditContextMenu.pkg
+Use oDEOEditContextMenu17.pkg
+Use sql.pkg
+
+//FUNCIONES GLOBALES
+Function fSQL_date Global Date d_Fecha Returns String
+    Local String  s_Fecha
+    Local Integer i_Formato
+
+    Get_date_format to i_formato
+
+    Move "'" to s_Fecha
+    //Move "" to s_Fecha
+
+    If i_Formato eq 0 Begin  // Fecha formato USA mes/dia/año
+        Append s_Fecha (Mid(d_Fecha,4,7))
+        Append s_Fecha (Mid(d_Fecha,2,1))
+        Append s_Fecha (Mid(d_Fecha,2,4))
+    End
+    If i_formato eq 1 Begin  // Fecha formato europeo dia/mes/año
+        Append s_Fecha (Mid(d_Fecha,4,7))
+        Append s_Fecha (Mid(d_Fecha,2,4))
+        Append s_Fecha (Mid(d_Fecha,2,1))
+    End
+    If i_formato eq 2 Begin  // Fecha formato militar año/mes/dia
+        Append s_Fecha (Mid(d_Fecha,4,1))
+        Append s_Fecha (Mid(d_Fecha,2,6))
+        Append s_Fecha (Mid(d_Fecha,2,9))
+    End
+
+    Append s_Fecha "'"
+    Function_Return s_Fecha
+End_Function
+
+Object oMain is a Panel
+    Set Label to "Mi Proyecto"
+    Set Location to 4 3
+    Set Size to 300 450
+    Use DltToolbar.pkg
+    
+    DFCreate_Menu Main_Menu
+        DFCreate_Menu "&Opciones" ViewPopupMenu1 is a ViewPopupMenu
+//            On_Item "Registro de Bitacora Nuevo"                    Send Activate_REGISTROS_1
+            On_Item "Registro de Bitacora"                    Send Activate_REGISTROS
+            On_Item "Clientes"                    Send Activate_CLIENTES
+            On_Item "Actividades"                    Send Activate_ACTIVIDADES //Activate_BUSQUEDA_ACTIVIDADES
+            On_Item "Busqueda de Actividades"                    Send Activate_BUSQUEDA_ACTIVIDADES
+            On_Item "Pendientes"                    Send Activate_PENDIENTES
+            On_Item "Usuario"                    Send Activate_USUARIOS
+            On_Item "Registro 2 PRUEBA"                    Send Activate_RGSTR_MN
+        End_Pull_Down
+        
+        DFCreate_Menu "&Reportes" ViewPopupMenu2 is a ViewPopupMenu
+            //On_Item "Registro de Bitacora"                    Send Activate_BITA_REPORT
+            
+        End_Pull_Down
+        
+//        DFCreate_Menu "&Reportes" ViewPopupMenu2 is a ViewPopupMenu
+//            On_Item "Grafica gastos por Fechas"                  Send Activate_R001
+//            On_Item "Dashboard de Sem foro (Salud Financiera)"   Send Activate_R002
+//            On_Item 'Top 10 "Fugas de Dinero"'                   Send Activate_R003
+//        End_Pull_Down
+//        
+        Set Status_Help to "Available Views"
+    End_Menu
+
+
+    Object oClientArea is a ClientArea
+        Use StdAbout.pkg
+                // VDF reports
+                
+        
+        Use usuarios_sl.sl
+        Use ACTIVIDADES.sl
+        Use DRExportOptions.dg
+        Use cDRReport.pkg
+        Use REGISTROS.vw
+        Use REGISTROS_1.vw
+        Use ACTIVIDADES.vw
+        Use CLIENTES.vw
+        Use BUSQUEDA_ACTIVIDADES.vw
+        Set Bitmap of (oClientArea(oMain(Current_object))) to "LOGO_SIDX.bmp"
+        Set Bitmap_Style to Bitmap_Center
+        Use PENDIENTES.vw
+        Use USUARIOS.vw
+        Use RGSTR_MN.vw
+        //Use BITA_REPORT.rv
+        //Use CONFIGURACION.vw
+        //Use REGISTROS2.vw
+
+        Procedure Activate_About
+            Send DoAbout "" "" "" "" ""
+        End_Procedure
+
+    End_Object
+
+End_Object
+
+Send Activate_REGISTROS to (oClientArea(oMain(Current_object)))
+
+Start_UI
+
+//************************** end of WindowsProject.tpl for Spanish **************

@@ -1,0 +1,9 @@
+[Properties]
+Version=18.2
+[WorkspacePaths]
+ConfigFile=.\Programs\Config.ws
+[Libraries]
+Lib1=Libraries\DataFlex Reports\DataFlex Reports 18.2.sws
+[Projects]
+Project0=REGISTROS.src
+Project1=REGISTROS_MINI.src

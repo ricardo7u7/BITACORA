@@ -1,0 +1,48 @@
+Use DataDict.pkg
+
+Open CLIENTE
+Open REGISTRO
+Open ACTIVIDAD
+Open PENDIENTES
+
+Class CLIENTE_DataDictionary is a DataDictionary
+    
+    Procedure Creating
+        Forward Send Creating
+            Local String sQ 
+            Local Handle hdbc69 hstmt69
+            Local Number nProx 
+            
+            Move '' to sQ
+            Move 0  to nProx
+            Append sQ " SELECT MAX(NUMERO) FROM CLIENTE " 
+            SQLFileConnect CLIENTE to hdbc69
+            SQLOpen hdbc69 to hstmt69
+            SQLExecDirect hstmt69 sQ
+            Repeat
+               SQLFileFetch hstmt69
+               If (SQLResult) Begin
+                  Get SQLColumnValue of hstmt69   1 to nProx
+               End
+            Until (not(SQLResult))
+            SQLClose hstmt69
+            SQLDisconnect hdbc69
+            
+            Move (nProx+1) to CLIENTE.NUMERO
+    End_Procedure
+    
+    Procedure Construct_Object
+        Forward Send Construct_Object
+        Set Main_File to CLIENTE.File_Number
+
+        Set Add_Client_File to ACTIVIDAD.File_Number
+        Set Add_Client_File to PENDIENTES.File_Number
+
+        Set Foreign_Field_Option DD_KEYFIELD DD_NOPUT to True
+        Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to True
+        Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
+        Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
+
+    End_Procedure
+
+End_Class

@@ -1,0 +1,63 @@
+Use DataDict.pkg
+
+Open PERIODO
+Open DIA
+
+Register_Object PERIODO_SL
+
+Class PERIODO_DataDictionary is a DataDictionary
+    
+     Procedure Creating
+        Forward Send Creating
+            Local String sQ 
+            Local Handle hdbc69 hstmt69
+            Local Number nProx 
+            
+            Move '' to sQ
+            Move 0  to nProx
+            Append sQ " SELECT MAX(NUMERO) FROM PERIODO " 
+            SQLFileConnect PERIODO to hdbc69
+            SQLOpen hdbc69 to hstmt69
+            SQLExecDirect hstmt69 sQ
+            Repeat
+               SQLFileFetch hstmt69
+               If (SQLResult) Begin
+                  Get SQLColumnValue of hstmt69   1 to nProx
+               End
+            Until (not(SQLResult))
+            SQLClose hstmt69
+            SQLDisconnect hdbc69
+            
+            Move (nProx+1) to PERIODO.NUMERO
+    End_Procedure
+    
+    Procedure Construct_Object
+        Forward Send Construct_Object
+        Set Main_File to PERIODO.File_Number
+
+        Set Add_Client_File to DIA.File_Number
+
+        Set Foreign_Field_Option DD_KEYFIELD DD_NOPUT to True
+        Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to True
+        Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
+        Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
+
+        Set Field_Prompt_Object Field PERIODO.CLAVE to PERIODO_SL
+
+        Set Field_Checkbox_Values Field PERIODO.LIQUIDADO_SN to "S" "N"
+        Set Field_Option Field PERIODO.LIQUIDADO_SN DD_REQUIRED to True
+        Set Field_Class_Name Field PERIODO.LIQUIDADO_SN to "Checkbox"
+
+    End_Procedure
+
+    Procedure Field_Defaults
+        Forward Send Field_Defaults
+        Set Field_Changed_Value Field PERIODO.LIQUIDADO_SN to "N"
+    End_Procedure
+
+End_Class
+
+#IFDEF Is$WebApp
+#ELSE
+Use PERIODO_SL.sl
+#ENDIF

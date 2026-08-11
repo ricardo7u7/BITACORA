@@ -1,0 +1,592 @@
+Use Windows.pkg
+Use DFRptVw.pkg
+Use DFRpt.pkg
+Use File_Dlg.Pkg
+Use ieframe.pkg
+Use Registry.pkg 
+
+Activate_View Activate_BITA_REPORT for BITA_REPORT
+Object BITA_REPORT is a ReportView
+    Set Location to 4 3
+    Set Size to 290 742
+    Set Label to "BITA_REPORT"
+        
+
+    Object oFILTRO is a Form
+        Set Size to 13 100
+        Set Location to 10 46
+        Set Label to 'CLIENTE'
+        Set Capslock_State to True 
+        Set Border_Style to Border_Normal
+        Set Label_Col_Offset to 2
+        Set Label_Justification_Mode to JMode_Right
+    End_Object
+
+    Object oFecha_inicio is a Form
+        Set Size to 13 53
+        Set Location to 36 36
+        Set Prompt_Button_Mode to True 
+        Set Prompt_Object to oMonthCalendarPrompt
+        Set Border_Style to Border_Normal
+        Set Entry_msg to asigfecha
+        Procedure asigfecha
+            If (Value(Self) eq '') Begin
+                Local Date dDate 
+                Sysdate dDate
+                Set Value item 0 to dDate
+            End
+        End_Procedure
+    
+    End_Object
+    Object oFecha_Fin is a Form
+        Set Size to 13 53
+        Set Location to 36 98
+        Set Prompt_Button_Mode to True 
+        Set Prompt_Object to oMonthCalendarPrompt
+        Set Border_Style to Border_Normal
+        Set Entry_msg to asigfecha
+        Procedure asigfecha
+            If (Value(Self) eq '') Begin
+                Local Date dDate 
+                Sysdate dDate
+                Set Value item 0 to dDate
+            End
+        End_Procedure
+    
+    End_Object
+
+    Object oTextBox1 is a TextBox
+        Set Size to 9 54
+        Set Location to 26 67
+        Set Label to "Rango de Fechas"
+        Set FontItalics to True
+    End_Object
+
+    Object oButton1 is a Button
+        Set Size to 34 48
+        Set Location to 55 36
+        Set Label to "Obtener Detalle PENDIENTES"
+        Set Bitmap to 'IMPRIMIR.BMP' 
+    
+        // fires when the button is clicked
+        Procedure OnClick
+            Send RunReport of oReporte_2_VDF
+        End_Procedure
+    
+    End_Object
+
+    Object oCheck_Excluir_fecha is a CheckBox
+        Set Size to 10 50
+        Set Location to 64 90
+        Set Label to 'Excluir Fecha?'
+    
+        // Fires whenever the value of the control is changed
+    //    Procedure OnChange
+    //        Boolean bChecked
+    //    
+    //        Get Checked_State to bChecked
+    //    End_Procedure
+    
+    End_Object
+
+    Object oCheck_con_Liquidados is a CheckBox
+        Set Size to 10 50
+        Set Location to 76 90
+        Set Label to "Incluir Liquidados?"
+    
+        // Fires whenever the value of the control is changed
+    //    Procedure OnChange
+    //        Boolean bChecked
+    //    
+    //        Get Checked_State to bChecked
+    //    End_Procedure
+    
+    End_Object
+    
+    
+    Object oReporte_2_VDF is a cDRReport
+            Set psReportName to 'BITACORA2.dr'
+            Set pePreviewStyle to C_DRPREVIEW_DESKTOPVIEW
+            Procedure OnInitializeReport 
+                // Basic Variables
+                String sReportId sUsuario sQuery3 sTemp  sEmpresa
+                Variant[][] vResultSQL 
+                Integer iRow iFicha
+                Handle  hdbc2 hstmt2
+                Local Date dFechaIni dFechaFin
+                Local String @Empresa @CtroCsto @Cliente
+                Local Integer iNivel iExcluirFecha iInlcuirLiquidados
+                Get psReportId  to sReportId
+                Get Checked_State of oCheck_Excluir_fecha to iExcluirFecha
+                Get Checked_State of oCheck_con_Liquidados to iInlcuirLiquidados 
+                Get Value of oFILTRO to @Cliente
+                Get value of oFecha_inicio to dFechaIni
+                Get value of oFecha_Fin to dFechaFin
+                
+                
+                If (iExcluirFecha eq 1) Set psFunction of oReporte_2_VDF sReportId 'QuitarFecha' to (SFormat(" return 'S'"))
+                If (iExcluirFecha eq 0) Set psFunction of oReporte_2_VDF sReportId 'QuitarFecha' to (SFormat(" return ''"))
+                
+                
+                // =============================  EJECUCION SQL =====================================
+                
+                Move 0 to iRow
+                Append sQuery3 " SELECT R.CLIENTE, R.DESCRIPCION AS DESC_ISSUE, (D.HH_GG+D.HH_MM) AS TOTAL_HRS, D.DESCRIPCION AS DESC_ACTIVIDAD, CONVERT(VARCHAR(10),DD.FECHA,103) AS FECHA " ;
+                               " FROM REGISTRO R  "; 
+                               " INNER JOIN DETALLE D ON D.REGISTRO = R.NUMERO inner join DIA DD ON DD.NUMERO = R.DIA ";
+                               " WHERE 1 = 1 "
+                If (iInlcuirLiquidados ne 1)  Append sQuery3 " AND R.REPORTADO_SN = 'N' AND DD.COMPLETADO_SN = 'N' "
+                If (@Cliente ne '') Append sQuery3 " AND CLIENTE = '" @Cliente "'" 
+                If (dFechaIni ne '' and dFechaFin ne '') Append sQuery3 " AND FECHA BETWEEN " (fSQL_date(dFechaIni)) " AND " (fSQL_date(dFechaFin)) ""
+                Append sQuery3 " ORDER BY DD.FECHA ASC, CLIENTE ASC "
+                SQLFileConnect DIA to hdbc2
+                SQLOpen hdbc2 to hstmt2
+                SQLExecDirect hstmt2 sQuery3 
+                
+                Repeat
+                    SQLFileFetch hstmt2
+                    Number iSalarioTotal
+                    If (SQLResult <> 0) Begin
+                        Move (ToOEM(hstmt2)) to hstmt2 // TRADUCIMOS CON SIGNOS ESPECIALES
+                        Get SQLColumnValue of hstmt2 1 to vResultSQL[iRow][0] 
+                        Get SQLColumnValue of hstmt2 2 to vResultSQL[iRow][1] 
+                        Get SQLColumnValue of hstmt2 3 to vResultSQL[iRow][2] 
+                        Get SQLColumnValue of hstmt2 4 to vResultSQL[iRow][3] 
+                        Get SQLColumnValue of hstmt2 5 to vResultSQL[iRow][4] 
+//                        Get SQLColumnValue of hstmt2 6 to vResultSQL[iRow][5] 
+//                        Get SQLColumnValue of hstmt2 7 to vResultSQL[iRow][6] 
+//                        Get SQLColumnValue of hstmt2 8 to vResultSQL[iRow][7] 
+//                        Get SQLColumnValue of hstmt2 9 to vResultSQL[iRow][8] 
+                    End
+                    Increment iRow
+                Until (SQLResult = 0)  
+                
+                // CERRAR SQL ==========================================================================
+                Send SQLClose of hstmt2
+                Send SQLDisconnect of hdbc2
+                
+                tDRTableName[] TableNames
+                Get RDSTableNames sReportId to TableNames
+                
+                //Enviar informacion a Tablas
+                Send TableData sReportId 0 vResultSQL
+                
+            End_Procedure
+            
+            Procedure PreviewClick
+            End_Procedure
+     End_Object // fin de VDF report
+
+     Object oButtonHTML is a Button
+             Set Size to 23 80
+             Set Location to 106 49
+             Set Label to 'Generar Reporte Pro'
+             
+            Procedure OnClick
+                String sLine sTemplatePath sReportPath sDataHTML sSQL
+                String sFechaIni sFechaFin sVal sFolder sFileName
+                Handle hdbc hstmt
+                Integer iFetchResult iContador iArgSize
+                DateTime dtAhora
+                
+                Get_Argument_Size to iArgSize
+                If (iArgSize < 1000000) Set_Argument_Size 1000000 
+            
+                // --- 1. RUTAS LIMPIAS ---
+                Get psHome of (phoWorkspace(ghoApplication)) to sFolder
+                // Quitar barra final si existe para evitar la doble barra //
+                If (Right(sFolder, 1) = "\") Move (Left(sFolder, (Length(sFolder) -1))) to sFolder
+                
+                Move (sFolder + "\Reportes") to sFolder
+                Move (sFolder + "\reporte_base.html") to sTemplatePath
+                
+                // Generar nombre de archivo simple: Reporte_202607171030.html
+                Sysdate dtAhora
+                Move "Reporte_" to sFileName
+                Append sFileName (DateGetYear(dtAhora)) (DateGetMonth(dtAhora)) (DateGetDay(dtAhora)) ;
+                                 (DateGetHour(dtAhora)) (DateGetMinute(dtAhora)) ".html"
+                
+                Move (sFolder + "\" + sFileName) to sReportPath
+            
+                // --- 2. SQL ---
+                Local Date dFechaIni dFechaFin
+                Local Integer iExcluirFecha iInlcuirLiquidados
+                Local String @Cliente 
+                Get Checked_State of oCheck_Excluir_fecha to iExcluirFecha
+                Get Checked_State of oCheck_con_Liquidados to iInlcuirLiquidados 
+                Get Value of oFILTRO to @Cliente
+                Get value of oFecha_inicio to dFechaIni
+                Get value of oFecha_Fin to dFechaFin
+                
+                Move "" to sDataHTML
+                SQLConnect "MSSQLDRV" "RICARDO;trusted_connection=yes;Database=BITACORA;" to hdbc
+                If (hdbc <> 0) Begin
+                    SQLOpen hdbc to hstmt
+                    // ... (Tu l�gica de Query se queda igual) ...
+                    Move " SELECT R.CLIENTE, R.DESCRIPCION, (D.HH_GG+D.HH_MM), D.DESCRIPCION, CONVERT(VARCHAR(10),DD.FECHA,103) " to sSQL
+                    Append sSQL " FROM REGISTRO R INNER JOIN DETALLE D ON D.REGISTRO = R.NUMERO INNER JOIN DIA DD ON DD.NUMERO = R.DIA WHERE 1=1 "
+                    If (iInlcuirLiquidados ne 1)  Append sSQL " AND R.REPORTADO_SN = 'N' AND DD.COMPLETADO_SN = 'N' "
+                    If (@Cliente ne '') Append sSQL " AND CLIENTE = '" @Cliente "'" 
+                    If (dFechaIni ne '' and dFechaFin ne '') Append sSQL " AND DD.FECHA BETWEEN " (fSQL_date(dFechaIni)) " AND " (fSQL_date(dFechaFin)) ""
+                    Append sSQL " ORDER BY DD.FECHA ASC, CLIENTE ASC "
+            
+                    SQLExecDirect hstmt sSQL
+                    Repeat
+                        SQLFetch hstmt 
+                        If (SQLResult = 0) Break 
+                        Append sDataHTML "<tr>"
+                            Get SQLColumnValue of hstmt 1 to sVal 
+                            Append sDataHTML ("<td>" + (ToANSI(sVal)) + "</td>")
+                            Get SQLColumnValue of hstmt 2 to sVal 
+                            Append sDataHTML ("<td>" + (ToANSI(sVal)) + "</td>")
+                            Get SQLColumnValue of hstmt 3 to sVal 
+                            Append sDataHTML ("<td>" + sVal + "</td>")
+                            Get SQLColumnValue of hstmt 4 to sVal 
+                            Append sDataHTML ("<td>" + (ToANSI(sVal)) + "</td>")
+                            Get SQLColumnValue of hstmt 5 to sVal 
+                            Append sDataHTML ("<td>" + sVal + "</td>")
+                        Append sDataHTML "</tr>"
+                    Until (False)
+                    SQLClose hstmt
+                    SQLDisconnect hdbc
+                End
+            
+                // --- 3. ESCRITURA ---
+                Direct_Input sTemplatePath
+                Direct_Output sReportPath
+                While (not(SeqEof))
+                    Readln sLine
+                    If (Pos("<!-- DATA_HERE -->", (Uppercase(sLine))) > 0) Begin
+                        Write sDataHTML
+                    End
+                    Else Writeln sLine
+                Loop
+                Close_Input
+                Close_Output
+            
+                // --- 4. CARGA EN NAVEGADOR (CON RUTA CORREGIDA) ---
+                Variant vPath
+                // El navegador interno prefiere rutas absolutas limpias
+                Move sReportPath to vPath
+                Send ComNavigate of oBrowser vPath 0 0 0 0
+                
+                Set_Argument_Size iArgSize
+            End_Procedure
+     End_Object
+     
+     Object oBrowser is a cComWebBrowser
+            Set Size to 278 534
+            Set Location to 8 195
+            Set peAnchors to anAll // Esto es para que se estire al maximizar
+            
+            Procedure OnCreate
+                Forward Send OnCreate
+                Set ComSilent to True
+            End_Procedure
+     End_Object
+
+     // ========== MODO INTERACTIVO HTML <-> DataFlex ==========
+
+     Object oButtonInteractive is a Button
+         Set Size to 23 80
+         Set Location to 136 49
+         Set Label to 'Modo Interactivo'
+
+         Procedure OnClick
+             String sFolder sPath
+             Get psHome of (phoWorkspace(ghoApplication)) to sFolder
+             If (Right(sFolder, 1) = "\") Move (Left(sFolder, (Length(sFolder) -1))) to sFolder
+             Move (sFolder + "\Reportes\reporte_interactivo.html") to sPath
+             Send ComNavigate of oInteractiveBrowser sPath 0 0 0 0
+             Set Visible_State of oInteractiveBrowser to True
+             Set Visible_State of oBrowser to False
+         End_Procedure
+     End_Object
+
+     Object oInteractiveBrowser is a cComWebBrowser
+         Set Size to 278 534
+         Set Location to 8 195
+         Set peAnchors to anAll
+         Set Visible_State to False
+
+         Procedure OnCreate
+             Forward Send OnCreate
+             Set ComSilent to True
+         End_Procedure
+
+         Procedure OnComDocumentComplete Variant llpDisp Variant llURL
+             String sURL
+             Move llURL to sURL
+             If (Pos("reporte_interactivo.html", sURL) > 0) Begin
+                 Send DoPushStatus of (Parent(Self)) "Conectado. DataFlex listo."
+                 Send DoInitialLoad of (Parent(Self))
+             End
+         End_Procedure
+
+         Procedure OnComBeforeNavigate2 Variant llpDisp Variant llURL Variant llFlags ;
+             Variant llTargetFrameName Variant llPostData Variant llHeaders Boolean ByRef llCancel
+             String sURL
+             Move llURL to sURL
+
+             If (Pos("dfcmd://", sURL) > 0) Begin
+                 Move True to llCancel
+                 Send DoProcessCommand of (Parent(Self)) (Trim(sURL))
+             End
+         End_Procedure
+     End_Object
+
+     // --- Helpers: parseo y comunicacion DF <-> JS ---
+
+     Function JSEscape Global String sIn Returns String
+         String sOut
+         Move sIn to sOut
+         Move (Replace("\", sOut, "\\")) to sOut
+         Move (Replace("'", sOut, "\'")) to sOut
+         Move (Replace(Character(13), sOut, "")) to sOut
+         Move (Replace(Character(10), sOut, " ")) to sOut
+         Function_Return sOut
+     End_Function
+
+     Function URLDecode Global String sIn Returns String
+         String sOut
+         Move sIn to sOut
+         Move (Replace("%20", sOut, " ")) to sOut
+         Move (Replace("%2F", sOut, "/")) to sOut
+         Move (Replace("%3A", sOut, ":")) to sOut
+         Move (Replace("%2D", sOut, "-")) to sOut
+         Move (Replace("%3D", sOut, "=")) to sOut
+         Move (Replace("%26", sOut, "&")) to sOut
+         Function_Return sOut
+     End_Function
+
+     Procedure DoProcessCommand String sURL
+         String sCmd sRest sCliente sFI sFF
+         Integer iExcluir iLiq
+
+         Move (Replace("dfcmd://", sURL, "")) to sURL
+
+         If (Pos("?", sURL) > 0) Begin
+             Move (Left(sURL, (Pos("?", sURL) - 1))) to sCmd
+             Move (Right(sURL, (Length(sURL) - Pos("?", sURL)))) to sRest
+         End
+         Else Begin
+             Move sURL to sCmd
+             Move "" to sRest
+         End
+
+         If (sCmd = "Buscar") Begin
+             Send DoParseParams sRest (&sCliente) (&sFI) (&sFF) (&iExcluir) (&iLiq)
+             Send DoPushStatus "Buscando..."
+             Send DoBuscarInteractive sCliente sFI sFF iExcluir iLiq
+         End
+         Else If (sCmd = "Exportar") Begin
+             Send DoParseParams sRest (&sCliente) (&sFI) (&sFF) (&iExcluir) (&iLiq)
+             Send DoExportarInteractive sCliente sFI sFF iExcluir iLiq
+         End
+         Else If (sCmd = "LanzarReporte") Begin
+             Send DoPushStatus "Lanzando reporte VDF..."
+             Send RunReport of oReporte_2_VDF
+         End
+         Else If (sCmd = "Recalcular") Begin
+             Send DoPushStatus "Recalculando indicadores..."
+             Send DoRecalcularInteractive
+         End
+         Else If (sCmd = "VerDetalle") Begin
+             Send DoParseParams sRest (&sCliente) (&sFI) (&sFF) (&iExcluir) (&iLiq)
+             Send Info_Box ("Consulta desde HTML -> cliente: " + sCliente)
+         End
+         Else Begin
+             Send DoPushStatus ("Comando desconocido: " + sCmd)
+         End
+     End_Procedure
+
+     Procedure DoParseParams String sQuery String ByRef sCliente String ByRef sFI String ByRef sFF ;
+         Integer ByRef iExcluir Integer ByRef iLiq
+         String sPair sKey sVal
+
+         Move "" to sCliente
+         Move "" to sFI
+         Move "" to sFF
+         Move 0 to iExcluir
+         Move 0 to iLiq
+
+         While (sQuery <> "")
+             If (Pos("&", sQuery) > 0) Begin
+                 Move (Left(sQuery, (Pos("&", sQuery) - 1))) to sPair
+                 Move (Right(sQuery, (Length(sQuery) - Pos("&", sQuery)))) to sQuery
+             End
+             Else Begin
+                 Move sQuery to sPair
+                 Move "" to sQuery
+             End
+
+             If (Pos("=", sPair) > 0) Begin
+                 Move (Left(sPair, (Pos("=", sPair) - 1))) to sKey
+                 Move (Right(sPair, (Length(sPair) - Pos("=", sPair)))) to sVal
+                 Move (URLDecode(Self, sVal)) to sVal
+
+                 If (sKey = "c") Move sVal to sCliente
+                 Else If (sKey = "fi") Move sVal to sFI
+                 Else If (sKey = "ff") Move sVal to sFF
+                 Else If (sKey = "excluir") Move sVal to iExcluir
+                 Else If (sKey = "liq") Move sVal to iLiq
+             End
+         Loop
+     End_Procedure
+
+     Procedure DoPushStatus String sMsg
+         String sJS sEsc sType
+         Move (JSEscape(Self, sMsg)) to sEsc
+         Move "ok" to sType
+         If (Pos("Error", sMsg) > 0 or Pos("error", sMsg) > 0) Move "error" to sType
+         Move ("javascript:dfSetStatus('" + sEsc + "','" + sType + "')") to sJS
+         Send ComNavigate of oInteractiveBrowser sJS 0 0 0 0
+     End_Procedure
+
+     Procedure DoPushError String sMsg
+         String sJS sEsc
+         Move (JSEscape(Self, sMsg)) to sEsc
+         Move ("javascript:dfSetStatus('" + sEsc + "','error')") to sJS
+         Send ComNavigate of oInteractiveBrowser sJS 0 0 0 0
+     End_Procedure
+
+     Procedure DoInitialLoad
+         Local Date dFechaIni dFechaFin
+         Local Integer iExcluir iLiq
+         Local String sCliente
+         Get Value of oFILTRO to sCliente
+         Get Value of oFecha_inicio to dFechaIni
+         Get Value of oFecha_Fin to dFechaFin
+         Get Checked_State of oCheck_Excluir_fecha to iExcluir
+         Get Checked_State of oCheck_con_Liquidados to iLiq
+         Send DoBuscarInteractive sCliente (String(dFechaIni)) (String(dFechaFin)) iExcluir iLiq
+     End_Procedure
+
+     Procedure DoBuscarInteractive String sCliente String sFI String sFF Integer iExcluir Integer iLiq
+         String sSQL sVal sDataHTML sJS sEsc
+         Handle hdbc hstmt
+         Integer iRow iArgSize iReg
+         Local Date dFI dFF
+
+         Get_Argument_Size to iArgSize
+         If (iArgSize < 1000000) Set_Argument_Size 1000000
+
+         Move "" to sDataHTML
+         Move 0 to iRow
+
+         SQLConnect "MSSQLDRV" "RICARDO;trusted_connection=yes;Database=BITACORA;" to hdbc
+         If (hdbc <> 0) Begin
+             SQLOpen hdbc to hstmt
+
+             Move " SELECT R.CLIENTE, R.DESCRIPCION, (D.HH_GG+D.HH_MM), D.DESCRIPCION, CONVERT(VARCHAR(10),DD.FECHA,103) " to sSQL
+             Append sSQL " FROM REGISTRO R INNER JOIN DETALLE D ON D.REGISTRO = R.NUMERO INNER JOIN DIA DD ON DD.NUMERO = R.DIA WHERE 1=1 "
+             If (iLiq ne 1) Append sSQL " AND R.REPORTADO_SN = 'N' AND DD.COMPLETADO_SN = 'N' "
+             If (sCliente <> '') Append sSQL (" AND CLIENTE = '" + sCliente + "' ")
+
+             If (sFI <> '') Begin
+                 Move sFI to dFI
+                 Append sSQL (" AND DD.FECHA >= " + fSQL_date(dFI) + " ")
+             End
+             If (sFF <> '') Begin
+                 Move sFF to dFF
+                 Append sSQL (" AND DD.FECHA <= " + fSQL_date(dFF) + " ")
+             End
+             Append sSQL " ORDER BY DD.FECHA ASC, CLIENTE ASC "
+
+             SQLExecDirect hstmt sSQL
+             Repeat
+                 SQLFetch hstmt
+                 If (SQLResult = 0) Break
+                 Move (ToOEM(hstmt)) to hstmt
+                 Append sDataHTML "<tr>"
+                     Get SQLColumnValue of hstmt 1 to sVal
+                     Append sDataHTML ("<td>" + (ToANSI(sVal)) + "</td>")
+                     Get SQLColumnValue of hstmt 2 to sVal
+                     Append sDataHTML ("<td>" + (ToANSI(sVal)) + "</td>")
+                     Get SQLColumnValue of hstmt 3 to sVal
+                     Append sDataHTML ("<td>" + sVal + "</td>")
+                     Get SQLColumnValue of hstmt 4 to sVal
+                     Append sDataHTML ("<td>" + (ToANSI(sVal)) + "</td>")
+                     Get SQLColumnValue of hstmt 5 to sVal
+                     Append sDataHTML ("<td>" + sVal + "</td>")
+                     Append sDataHTML "<td><small style='color:#2563eb;cursor:pointer'>Click</small></td>"
+                 Append sDataHTML "</tr>"
+                 Increment iRow
+             Until (False)
+
+             SQLClose hstmt
+             SQLDisconnect hdbc
+
+             Move (JSEscape(Self, sDataHTML)) to sEsc
+             Move ("javascript:dfLoadData('" + sEsc + "')") to sJS
+             Send ComNavigate of oInteractiveBrowser sJS 0 0 0 0
+
+             Move iRow to iReg
+             Send DoPushStatus ("Datos cargados: " + String(iReg) + " registros.")
+         End
+         Else Begin
+             Send DoPushError "Error: no se pudo conectar a SQL"
+         End
+
+         Set_Argument_Size iArgSize
+     End_Procedure
+
+     Procedure DoExportarInteractive String sCliente String sFI String sFF Integer iExcluir Integer iLiq
+         String sFolder sPath sSQL sVal sDataHTML
+         Handle hdbc hstmt
+         Local Date dFI dFF
+
+         Get psHome of (phoWorkspace(ghoApplication)) to sFolder
+         If (Right(sFolder, 1) = "\") Move (Left(sFolder, (Length(sFolder) -1))) to sFolder
+         Move (sFolder + "\Reportes\export_interactivo.html") to sPath
+
+         Move "" to sDataHTML
+         SQLConnect "MSSQLDRV" "RICARDO;trusted_connection=yes;Database=BITACORA;" to hdbc
+         If (hdbc <> 0) Begin
+             SQLOpen hdbc to hstmt
+             Move " SELECT R.CLIENTE, R.DESCRIPCION, (D.HH_GG+D.HH_MM), D.DESCRIPCION, CONVERT(VARCHAR(10),DD.FECHA,103) " to sSQL
+             Append sSQL " FROM REGISTRO R INNER JOIN DETALLE D ON D.REGISTRO = R.NUMERO INNER JOIN DIA DD ON DD.NUMERO = R.DIA WHERE 1=1 "
+             If (iLiq ne 1) Append sSQL " AND R.REPORTADO_SN = 'N' AND DD.COMPLETADO_SN = 'N' "
+             If (sCliente <> '') Append sSQL (" AND CLIENTE = '" + sCliente + "' ")
+             If (sFI <> '') Begin Move sFI to dFI ; Append sSQL (" AND DD.FECHA >= " + fSQL_date(dFI) + " ") End
+             If (sFF <> '') Begin Move sFF to dFF ; Append sSQL (" AND DD.FECHA <= " + fSQL_date(dFF) + " ") End
+             Append sSQL " ORDER BY DD.FECHA ASC, CLIENTE ASC "
+
+             SQLExecDirect hstmt sSQL
+             Append sDataHTML "<table border=1><tr><th>Cliente</th><th>Desc</th><th>Hrs</th><th>Actividad</th><th>Fecha</th></tr>"
+             Repeat
+                 SQLFetch hstmt
+                 If (SQLResult = 0) Break
+                 Move (ToOEM(hstmt)) to hstmt
+                 Append sDataHTML "<tr>"
+                 Get SQLColumnValue of hstmt 1 to sVal ; Append sDataHTML ("<td>" + (ToANSI(sVal)) + "</td>")
+                 Get SQLColumnValue of hstmt 2 to sVal ; Append sDataHTML ("<td>" + (ToANSI(sVal)) + "</td>")
+                 Get SQLColumnValue of hstmt 3 to sVal ; Append sDataHTML ("<td>" + sVal + "</td>")
+                 Get SQLColumnValue of hstmt 4 to sVal ; Append sDataHTML ("<td>" + (ToANSI(sVal)) + "</td>")
+                 Get SQLColumnValue of hstmt 5 to sVal ; Append sDataHTML ("<td>" + sVal + "</td>")
+                 Append sDataHTML "</tr>"
+             Until (False)
+             Append sDataHTML "</table>"
+             SQLClose hstmt
+             SQLDisconnect hdbc
+         End
+
+         Direct_Output sPath
+         Writeln "<html><body><meta charset='UTF-8'>"
+         Writeln "<h2>Exportacion desde Modo Interactivo</h2>"
+         Writeln sDataHTML
+         Writeln "</body></html>"
+         Close_Output
+
+         Send DoPushStatus "Exportacion completada."
+         Send Info_Box ("Archivo exportado a:\n" + sPath)
+     End_Procedure
+
+     Procedure DoRecalcularInteractive
+         Send DoPushStatus "KPIs recalculados desde DataFlex."
+         String sJS
+         Move "javascript:dfSetKPIs('0.0','0','0')" to sJS
+         Send ComNavigate of oInteractiveBrowser sJS 0 0 0 0
+     End_Procedure
+
+End_Object

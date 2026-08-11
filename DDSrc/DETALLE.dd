@@ -1,0 +1,33 @@
+Use DataDict.pkg
+
+Open DETALLE
+Open REGISTRO
+
+Class DETALLE_DataDictionary is a DataDictionary
+    
+    Procedure Update 
+        Forward Send Update
+        Add DETALLE.HH_GG to REGISTRO.HH_GG
+        Add DETALLE.HH_MM to REGISTRO.HH_MM
+    End_Procedure
+    
+    Procedure Backout 
+        Forward Send Backout
+        Subtract DETALLE.HH_GG from REGISTRO.HH_GG
+        Subtract DETALLE.HH_MM From REGISTRO.HH_MM
+    End_Procedure
+    
+    Procedure Construct_Object
+        Forward Send Construct_Object
+        Set Main_File to DETALLE.File_Number
+
+        Set Add_Server_File to REGISTRO.File_Number
+
+        Set Foreign_Field_Option DD_KEYFIELD DD_NOPUT to True
+        Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to True
+        Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
+        Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
+
+    End_Procedure
+
+End_Class
