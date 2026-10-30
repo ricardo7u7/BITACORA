@@ -27,40 +27,73 @@ Object PERIODO_SL is a dbModalPanel
         End_Procedure
         
     End_Object
+    
+    Function f_TotalLiquidado String @Periodo Returns Number
+        Local Handle htabla hEjecucion 
+        Local String sQ
+        Local Integer iCount
+        Local Number nValor 
+        Move '' to sQ
+        Append sQ " SELECT SUM(TOTAL_HHMM) FROM DIA WHERE PERIODO = '" @Periodo "'  "
+        SQLFileConnect DIA to htabla
+        SQLOpen htabla to hEjecucion
+        SQLExecDirect hEjecucion sQ
+        Repeat
+           SQLFileFetch hEjecucion
+           If (SQLResult) Begin
+              Get SQLColumnValue of hEjecucion   1 to nValor
+           End
+        Until (not(SQLResult))
+        SQLClose hEjecucion
+        SQLDisconnect htabla
+        
+        Function_Return (nValor)
+    End_Function
 
     Set Main_DD to oPERIODO_DD
     Set Server to oPERIODO_DD
 
-    Set Size to 106 388
+    Set Size to 106 462
     Set Location to 4 6
     Set Border_Style to Border_Thick
     Set Label to "PERIODO_SL"
 
     Object oDbList1 is a dbList
-        Set Size to 76 243
+        Set Size to 76 301
         Set Location to 6 7
+        set Ordering to 3
 
         Begin_Row
             Entry_Item PERIODO.CLAVE
             Entry_Item PERIODO.FECHA_INICIO
             Entry_Item PERIODO.FECHA_FIN
             Entry_Item PERIODO.LIQUIDADO_SN
+            Entry_Item (f_TotalLiquidado(Self,(TRIM(PERIODO.CLAVE))))
+            Entry_Item (f_TotalLiquidado(Self,(TRIM(PERIODO.CLAVE)))*75)
         End_Row
 
         Set Main_File to PERIODO.File_Number
 
-        Set Form_Width 0 to 60
+        Set Form_Width 0 to 50
         Set Header_Label 0 to "Clave"
-        Set Form_Width 1 to 60
+        Set Form_Width 1 to 50
         Set Header_Label 1 to "Fecha Inicio"
-        Set Form_Width 2 to 60
+        Set Form_Width 2 to 50
         Set Header_Label 2 to "Fecha Fin"
-        Set Form_Width 3 to 56
-        Set Header_Label 3 to "Liquidado?"
+        Set Form_Width 3 to 25
+        Set Header_Label 3 to "Liq?"
+        Set Header_Label 4 to "Total Horas"
+        Set Form_Width 4 to 51
+        Set Header_Justification_Mode 4 to JMode_Right
+        Set Numeric_Mask 4 to 8 2 ',*'
+        Set Header_Label 5 to "Total Q."
+        Set Form_Width 5 to 69
+        Set Header_Justification_Mode 5 to JMode_Right
+        Set Numeric_Mask 5 to 8 2 ',*'
     End_Object
 
     Object oCLAVE is a Form
-        Set Location to 11 312
+        Set Location to 11 366
         Set Size to 13 66
         Set Label to "CLAVE:"
         Set Label_Col_Offset to 2
@@ -68,7 +101,7 @@ Object PERIODO_SL is a dbModalPanel
     End_Object
 
     Object oFECHA_INICIO is a Form
-        Set Location to 27 312
+        Set Location to 27 366
         Set Size to 13 66
         Set Label to "FECHA INICIO:"
         Set Prompt_Button_Mode to True 
@@ -78,7 +111,7 @@ Object PERIODO_SL is a dbModalPanel
     End_Object
 
     Object oFECHA_FIN is a Form
-        Set Location to 43 312
+        Set Location to 43 366
         Set Size to 13 66
         Set Label to "FECHA FIN:"
         Set Prompt_Button_Mode to True 
@@ -88,7 +121,7 @@ Object PERIODO_SL is a dbModalPanel
     End_Object
 
     Object oButton1 is a Button
-        Set Location to 64 325
+        Set Location to 64 379
         Set Label to "Guardar"
     
         // fires when the button is clicked

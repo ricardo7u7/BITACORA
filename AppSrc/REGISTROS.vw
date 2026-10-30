@@ -11,8 +11,9 @@ Use Windows.pkg
 Use DFTimer.pkg
 Use cProgressBar.pkg //RV
 Use MonthCalendarPrompt.dg
-Use dfEnChk.pkg
+Use dfEnChk.pkg 
 Use cDbTextEdit.pkg
+Use dfLine.pkg
 
 
 Deferred_View Activate_REGISTROS for ; 
@@ -20,6 +21,7 @@ Object REGISTROS is a dbView
     Property Integer pI_Opcion         Public 0 
     Property Integer pI_Opcion2         Public 0 
     Property String  ps_Cliente         Public ''
+    Property String PS_DESCRIPCION public ''
     
     Procedure Activate 
         Clear PERIODO
@@ -57,6 +59,8 @@ Object REGISTROS is a dbView
 
     Object oPERIODO_DD is a PERIODO_DataDictionary
         
+        
+        
         Function Validate_Delete Returns Integer
             Local Integer iReturn
             Forward Get Validate_Delete to iReturn
@@ -90,6 +94,7 @@ Object REGISTROS is a dbView
         Set Constrain_file to PERIODO.File_number
         Set DDO_Server to oPERIODO_DD
         
+        
         Set pbUseDDSQLFilters to True
         Procedure OnConstrain
             Local String sFiltro sCliente
@@ -102,6 +107,11 @@ Object REGISTROS is a dbView
             If iOpcion EQ 0 Append  sFiltro  "  COMPLETADO_SN = 'N'"
             If iOpcion EQ 1 Append  sFiltro  "  COMPLETADO_SN = 'S'"
             If (sCliente ne '') Append  sFiltro  "  AND NUMERO IN (SELECT DIA FROM REGISTRO WHERE CLIENTE = '" sCliente "' AND REPORTADO_SN = 'N')"
+            
+            If (PS_DESCRIPCION(Self) NE '') Begin
+                Append  sFiltro  "  AND NUMERO IN (SELECT D.NUMERO FROM DIA D INNER JOIN REGISTRO R ON R.DIA = D.NUMERO INNER JOIN DETALLE DT ON DT.REGISTRO = R.NUMERO WHERE DT.DESCRIPCION LIKE '%" (TRIM(PS_DESCRIPCION(Self))) "%')"
+            End
+            
             Set psSQLFilter to sFiltro 
         End_Procedure
         
@@ -226,6 +236,11 @@ Object REGISTROS is a dbView
             If iOpcion EQ 0 Append  sFiltro  "  REPORTADO_SN = 'N'"
             If iOpcion EQ 1 Append  sFiltro  "  REPORTADO_SN = 'S'"
             If (sCliente ne '') Append sFiltro " AND CLIENTE = '" sCliente "'"
+            
+            If (PS_DESCRIPCION(Self) NE '') Begin
+                Append  sFiltro  "  AND NUMERO IN (SELECT R.NUMERO FROM DIA D INNER JOIN REGISTRO R ON R.DIA = D.NUMERO INNER JOIN DETALLE DT ON DT.REGISTRO = R.NUMERO WHERE DT.DESCRIPCION LIKE '%" (TRIM(PS_DESCRIPCION(Self))) "%')"
+            End
+            
             Set psSQLFilter to sFiltro 
         End_Procedure
         
@@ -263,27 +278,37 @@ Object REGISTROS is a dbView
         Set Constrain_file to REGISTRO.File_number
         Set DDO_Server to oREGISTRO_DD
         
+        Set pbUseDDSQLFilters to True
+        Procedure OnConstrain
+            Forward Send OnConstrain
+            Local String sFiltro
+            If (PS_DESCRIPCION(Self) NE '') Begin
+                Append  sFiltro  " RECNUM IN (SELECT DT.RECNUM FROM DIA D INNER JOIN REGISTRO R ON R.DIA = D.NUMERO INNER JOIN DETALLE DT ON DT.REGISTRO = R.NUMERO WHERE DT.DESCRIPCION LIKE '%" (TRIM(PS_DESCRIPCION(Self))) "%')"
+            End
+            Set psSQLFilter to sFiltro 
+        End_Procedure
+        
         
     End_Object
 
     Set Main_DD to oPERIODO_DD
     Set Server to oPERIODO_DD
-    Set Size to 332 772
+    Set Size to 322 795
     Set Location to 2 2
     Set Label to "REGISTROS"
     Set Color to 16772313
 
     Object oPERIODO_CLAVE is a dbForm
         Entry_Item PERIODO.CLAVE
-        Set Location to 2 112
+        Set Location to 6 112
         Set Size to 13 66
-        Set Label to "CLAVE:"
+//        Set Label to "PERIODO:"
     End_Object
 
     Object oPERIODO_FECHA_INICIO is a dbForm
         Entry_Item PERIODO.FECHA_INICIO
         Set Shadow_State 0 to True
-        Set Location to 2 245
+        Set Location to 6 245
         Set Size to 13 66
         Set Label to "FECHA INICIO:"
         Set Prompt_Button_Mode to True 
@@ -295,7 +320,7 @@ Object REGISTROS is a dbView
     Object oPERIODO_FECHA_FIN is a dbForm
         Set Shadow_State 0 to True
         Entry_Item PERIODO.FECHA_FIN
-        Set Location to 2 377
+        Set Location to 6 377
         Set Size to 13 66
         Set Label to "FECHA FIN:"
         Set Prompt_Button_Mode to True 
@@ -306,46 +331,52 @@ Object REGISTROS is a dbView
 
     Object oPERIODO_LIQUIDADO_SN is a dbCheckBox
         Entry_Item PERIODO.LIQUIDADO_SN
-        Set Location to 4 480
+        Set Location to 8 480
         Set Size to 10 60
         Set Label to "LIQUIDADO SN"
     End_Object
 
     Object oDbContainer3d2 is a dbContainer3d
-        Set Size to 161 758
-        Set Location to 25 11
+        Set Size to 152 780
+        Set Location to 27 11
 
         Object GRID_DIA is a dbGrid
             Set Server to oDIA_DD
-            Set Size to 124 146
+            Set Size to 116 160
             Set Location to 27 6
+            Set Ordering to 3
     
             Begin_Row
                 Entry_Item DIA.NOMBRE
                 Entry_Item DIA.FECHA
+                Entry_Item DIA.TOTAL_HHMM
                 Entry_Item DIA.COMPLETADO_SN
             End_Row
     
             Set Main_File to DIA.File_Number
     
-            Set Form_Width 0 to 57
+            Set Form_Width 0 to 47
             Set Header_Label 0 to "DIA"
             Set Column_Combo_State 0 to True
             Set Column_CapsLock_State 0 to True
              
             
-            Set Form_Width 1 to 51
+            Set Form_Width 1 to 46
             Set Header_Label 1 to "FECHA"
             Set Column_Prompt_Object 1 to oMonthCalendarPrompt
+            Set Header_Justification_Mode 2 to JMode_Right
             
-            Set Form_Width 2 to 31
-            Set Header_Label 2 to "LIQUI?"
-            Set Column_Checkbox_State 2 to True
+            Set Form_Width 3 to 31
+            Set Header_Label 3 to "LIQUI?"
+            Set Column_Checkbox_State 3 to True
             
             Set CurrentCellColor to 4227327
             Set CurrentRowColor to 16776960
             
             Set Column_Entry_msg item 1 to AsignaFecha
+            Set Form_Width 2 to 30
+            Set Header_Label 2 to "HHM"
+            Set Column_Shadow_State 2 to True 
             
             Procedure Salida 
                 Set Item_Changed_State item  0 to True 
@@ -370,12 +401,13 @@ Object REGISTROS is a dbView
         End_Object
          Object GRID_REGISTRO is a dbGrid
             Set Server to oREGISTRO_DD
-            Set Size to 124 248
-            Set Location to 27 155
+            Set Size to 96 265
+            Set Location to 27 167
     
             Begin_Row
                 Entry_Item REGISTRO.CLIENTE
                 Entry_Item REGISTRO.DESCRIPCION
+                Entry_Item REGISTRO.HH_MM
                 Entry_Item REGISTRO.REPORTADO_SN
             End_Row
     
@@ -383,12 +415,16 @@ Object REGISTROS is a dbView
             Set Form_Width 0 to 47
             Set Header_Label 0 to "CLIENTE"
              Set Column_CapsLock_State 0 to True
-            Set Form_Width 1 to 164
+            Set Form_Width 1 to 154
             Set Header_Label 1 to "DESCRIPCION"
              Set Column_CapsLock_State 1 to True
-            Set Form_Width 2 to 30
-            Set Header_Label 2 to "LIQUI?"
-            Set Column_Checkbox_State 2 to True
+             Set Header_Justification_Mode 2 to JMode_Right
+            Set Form_Width 3 to 30
+            Set Header_Label 3 to "LIQU?"
+            Set Column_Checkbox_State 3 to True
+             Set Form_Width 2 to 30
+             Set Header_Label 2 to "HHM"
+              Set Column_Shadow_State 2 to True 
             Set CurrentCellColor to 4227327
             Set CurrentRowColor to 16776960
     
@@ -398,8 +434,8 @@ Object REGISTROS is a dbView
             End_Procedure
         End_Object
         Object GRID_DETALLE is a dbGrid
-            Set Size to 49 338
-            Set Location to 27 405
+            Set Size to 67 338
+            Set Location to 27 434
             Set CurrentCellColor to 4227327
             Set CurrentRowColor to 16776960
             Set Wrap_State to True 
@@ -407,22 +443,16 @@ Object REGISTROS is a dbView
             Begin_Row
                 Entry_Item DETALLE.DESCRIPCION
                 Entry_Item DETALLE.HH_MM
-                Entry_Item DETALLE.HH_GG
-                Entry_Item DETALLE.HH_INV
             End_Row
     
             Set Main_File to DETALLE.File_Number
     
             Set Server to oDETALLE_DD
     
-            Set Form_Width 0 to 254
+            Set Form_Width 0 to 306
             Set Header_Label 0 to "DESCRIPCION"
-            Set Form_Width 1 to 25
-            Set Header_Label 1 to "MM"
-            Set Form_Width 2 to 25
-            Set Header_Label 2 to "CAP"
-            Set Form_Width 3 to 25
-            Set Header_Label 3 to "INV"
+            Set Form_Width 1 to 30
+            Set Header_Label 1 to "HHM"
     
             Procedure Entering
                 Forward Send Entering
@@ -432,7 +462,7 @@ Object REGISTROS is a dbView
 
         Object oRadioGroup2 is a RadioGroup
             Set Location to 2 6
-            Set Size to 25 157
+            Set Size to 22 157
             Set Label to 'Filtro Dia'
         
             Object oRadio1 is a Radio
@@ -469,7 +499,7 @@ Object REGISTROS is a dbView
 
         Object oRadioGroup_2 is a RadioGroup
             Set Location to 2 172
-            Set Size to 25 157
+            Set Size to 22 157
             Set Label to 'Filtro Actividad'
         
             Object oRadio1 is a Radio
@@ -502,13 +532,6 @@ Object REGISTROS is a dbView
             // created. i.e. Set in bottom-code of object at the end!!
         //    Set Current_Radio to 0
         
-        End_Object
-
-        Object oDETALLE_DESCRIPCION is a Edit
-            Set Server to oDETALLE_DD
-            Set Location to 95 405
-            Set Size to 56 339
-//            Set Label to "DESCRIPCION:"
         End_Object
         
         Function CalcularDiferenciaHoras Returns String
@@ -556,52 +579,162 @@ Object REGISTROS is a dbView
             Function_Return sResultado
         End_Procedure
 
-        Object oDETALLE_H_INICIO is a dbForm
-            Entry_Item DETALLE.H_INICIO
+        Object oButton1 is a Button
+            Set Size to 14 59
+            Set Location to 6 710
+            Set Label to 'Obtener Detalle'
+        
+            // fires when the button is clicked
+            Procedure OnClick
+                Local Integer iRow
+                Local String sDescripcion
+                Move 1 to iRow
+                //Showln ("Cliente: "+ (TRIM(REGISTRO.CLIENTE))+", Asunto: ("+ (TRIM(REGISTRO.DESCRIPCION)) +" ), Total Horas: " +String(REGISTRO.HH_GG+REGISTRO.HH_MM) )
+                // Showln "Actividades Realizadas: "
+                
+    //            Move (TRIM(REGISTRO.DESCRIPCION)) to sDescripcion
+                Showln (TRIM(REGISTRO.DESCRIPCION))
+                Clear DETALLE
+                Move REGISTRO.NUMERO to DETALLE.REGISTRO
+                Find ge DETALLE by Index.2
+                While (Found and (DETALLE.REGISTRO eq REGISTRO.NUMERO))
+                    Showln (" "+ (TRIM(DETALLE.DESCRIPCION))+", " )
+                    Increment iRow
+                    Find GT DETALLE by Index.2
+                Loop
+            End_Procedure
+        
+        End_Object
 
-            Set Server to oDETALLE_DD
-            Set Location to 79 445
-            Set Size to 13 51
-            Set Label to "H INICIO:"
+        Object oGroup1 is a dbGroup
+            Set Size to 28 337
+            Set Location to 94 435
+            Set Label to "Control Hras"
+
+            Object oDETALLE_H_INICIO is a dbForm
+                Entry_Item DETALLE.H_INICIO
+    
+                Set Server to oDETALLE_DD
+                Set Location to 11 40
+                Set Size to 12 37
+                Set Label to "H INICIO:"
+                Set Label_Col_Offset to 2
+                Set Label_Justification_Mode to JMode_Right
+                Set Form_Datatype to Mask_Time
+                Set Exit_msg to salida
+                Procedure Salida
+                    Send Request_Save of oDETALLE_DD
+                End_Procedure
+            End_Object
+            Object oDETALLE_H_FIN is a dbForm
+                Entry_Item DETALLE.H_FIN
+                Set Server to oDETALLE_DD
+                Set Location to 11 110
+                Set Size to 12 37
+                Set Label to "H FIN:"
+                Set Label_Col_Offset to 2
+                Set Label_Justification_Mode to JMode_Right
+                Set Form_Datatype to Mask_Time
+                Set Exit_msg to salida
+                Procedure Salida
+                    Send Request_Save  of oDETALLE_DD
+                End_Procedure
+                
+            End_Object
+            Object TOT_HORA is a dbForm
+                Entry_Item (CalcularDiferenciaHoras(Self))
+                Set Size to 12 37
+                Set Location to 11 197
+                Set Label to "TOT HRS:"
+                Set Label_Col_Offset to 2
+                Set Label_Justification_Mode to JMode_Right
+                
+            End_Object
+            Object oDETALLE_H_FIN is a dbForm
+                Entry_Item DETALLE.HH_INV
+                Set Server to oDETALLE_DD
+                Set Location to 11 287
+                Set Size to 12 37
+                Set Label to "HGG:"
+                Set Label_Col_Offset to 2
+                Set Label_Justification_Mode to JMode_Right
+                Set Exit_msg to salida
+                Procedure Salida
+                    Send Request_Save  of oDETALLE_DD
+                End_Procedure
+                
+            End_Object
+        End_Object
+
+        Object oDbGroupDIA is a dbGroup
+            Set Size to 20 296
+            Set Location to 123 459
+            Set Label to 'Total Actividad'
+
+            Object oREGISTRO_HH_MM is a dbForm
+                Entry_Item REGISTRO.HH_MM
+        
+                Set Server to oREGISTRO_DD
+                Set Location to 6 90
+                Set Size to 11 42
+                Set Label to "HH MM:"
+                Set Entry_State to False
+                Set Skip_State to True
+                Set Color to 16776960
+                Set Label_Col_Offset to 2
+                Set Label_Justification_Mode to JMode_Right
+            End_Object
+            Object oREGISTRO_HH_GG is a dbForm
+                Entry_Item REGISTRO.HH_GG
+        
+                Set Server to oREGISTRO_DD
+                Set Location to 6 203
+                Set Size to 11 42
+                Set Label to "HH GG:"
+                Set Entry_State to False
+                Set Skip_State to True
+                Set Color to 4227327
+                Set Label_Col_Offset to 2
+                Set Label_Justification_Mode to JMode_Right
+            End_Object
+        End_Object
+
+        Object oREGISTRO_HORA_INICIO is a dbForm
+            Entry_Item REGISTRO.HORA_INICIO
+
+            Set Server to oREGISTRO_DD
+            Set Location to 127 222
+            Set Size to 13 36
+            Set Label to "HORA INICIO:"
             Set Label_Col_Offset to 2
             Set Label_Justification_Mode to JMode_Right
             Set Form_Datatype to Mask_Time
-            Set Exit_msg to salida
-            Procedure Salida
-                Send Request_Save of oDETALLE_DD
-            End_Procedure
+                Set Exit_msg to salida
+                Procedure Salida
+                    Send Request_Save of oREGISTRO_DD
+                End_Procedure
         End_Object
 
-        Object oDETALLE_H_FIN is a dbForm
-            Entry_Item DETALLE.H_FIN
-            Set Server to oDETALLE_DD
-            Set Location to 79 527
-            Set Size to 13 51
-            Set Label to "H FIN:"
+        Object oREGISTRO_HORA_FIN is a dbForm
+            Entry_Item REGISTRO.HORA_FIN
+
+            Set Server to oREGISTRO_DD
+            Set Location to 127 302
+            Set Size to 13 36
+            Set Label to "HORA FIN:"
             Set Label_Col_Offset to 2
             Set Label_Justification_Mode to JMode_Right
             Set Form_Datatype to Mask_Time
-            Set Exit_msg to salida
-            Procedure Salida
-                Send Request_Save  of oDETALLE_DD
-            End_Procedure
-            
-        End_Object
-
-        Object TOT_HORA is a dbForm
-            Entry_Item (CalcularDiferenciaHoras(Self))
-            Set Size to 13 37
-            Set Location to 79 620
-            Set Label to "TOT HRS:"
-            Set Label_Col_Offset to 2
-            Set Label_Justification_Mode to JMode_Right
-            
+                Set Exit_msg to salida
+                Procedure Salida
+                    Send Request_Save of oREGISTRO_DD
+                End_Procedure
         End_Object
     End_Object
 
     Object oImprimir is a Button
         Set Size to 23 30
-        Set Location to 206 716
+        Set Location to 2 686
         Set Label to 'Print'
         Set Bitmap to 'Print.bmp'
     
@@ -745,33 +878,6 @@ Object REGISTROS is a dbView
             End_Procedure
      End_Object // fin de VDF report
 
-    Object oButton1 is a Button
-        Set Size to 14 59
-        Set Location to 210 646
-        Set Label to 'Obtener Detalle'
-    
-        // fires when the button is clicked
-        Procedure OnClick
-            Local Integer iRow
-            Local String sDescripcion
-            Move 1 to iRow
-            //Showln ("Cliente: "+ (TRIM(REGISTRO.CLIENTE))+", Asunto: ("+ (TRIM(REGISTRO.DESCRIPCION)) +" ), Total Horas: " +String(REGISTRO.HH_GG+REGISTRO.HH_MM) )
-            // Showln "Actividades Realizadas: "
-            
-//            Move (TRIM(REGISTRO.DESCRIPCION)) to sDescripcion
-            Showln (TRIM(REGISTRO.DESCRIPCION))
-            Clear DETALLE
-            Move REGISTRO.NUMERO to DETALLE.REGISTRO
-            Find ge DETALLE by Index.2
-            While (Found and (DETALLE.REGISTRO eq REGISTRO.NUMERO))
-                Showln (" "+ (TRIM(DETALLE.DESCRIPCION))+", " )
-                Increment iRow
-                Find GT DETALLE by Index.2
-            Loop
-        End_Procedure
-    
-    End_Object
-
 //Object oButton1 is a Button
 //    Set Size to 14 59
 //    Set Location to 210 646
@@ -822,7 +928,7 @@ Object REGISTROS is a dbView
 
     Object oDbContainer3d1 is a dbContainer3d
         Set Size to 68 752
-        Set Location to 260 11
+        Set Location to 244 11
         Set Border_Style to Border_Normal
 
         Object TOTA_HMM_MES is a dbForm
@@ -978,88 +1084,21 @@ Object REGISTROS is a dbView
         End_Object
     End_Object
 
-    Object oRadioGroup1 is a RadioGroup
-        Set Location to 201 485
-        Set Size to 40 77
-        Set Label to 'Orden de Fecha DIA'
-        Set Color to 16772313
-    
-        Object oRadio1 is a Radio
-            Set Label to "Descendente"
-            Set Size to 10 61
-            Set Location to 10 5
-            Set Color to 16772313
-        End_Object
-    
-        Object oRadio2 is a Radio
-            Set Color to 16772313
-            Set Label to "Ascendente"
-            Set Size to 10 61
-            Set Location to 25 5
-        End_Object
-    
-    
-        Procedure Notify_Select_State Integer iToItem Integer iFromItem
-            Forward Send Notify_Select_State iToItem iFromItem
-            If (iToItem eq 0) Set Ordering of GRID_DIA to 3 //Index3 fecha
-            If (iToItem eq 1) Set Ordering of GRID_DIA to 1 
-            Send Beginning_of_Data to GRID_DIA
-        End_Procedure
-    
-        // If you set Current_Radio, you must set it AFTER the
-        // radio objects have been created AND AFTER Notify_Select_State has been
-        // created. i.e. Set in bottom-code of object at the end!!
-    //    Set Current_Radio to 0
-    
-    End_Object
-
     Object oDbContainer3d3 is a dbContainer3d
-        Set Size to 64 464
-        Set Location to 191 12
+        Set Size to 52 646
+        Set Location to 184 12
         Set Border_Style to Border_Normal
 
         Object oDbGroupDIA is a dbGroup
-            Set Size to 46 102
-            Set Location to 8 348
-            Set Label to 'Total Actividad'
-
-            Object oREGISTRO_HH_MM is a dbForm
-                Entry_Item REGISTRO.HH_MM
-        
-                Set Server to oREGISTRO_DD
-                Set Location to 11 49
-                Set Size to 13 42
-                Set Label to "HH MM:"
-                Set Entry_State to False
-                Set Skip_State to True
-                Set Color to 16776960
-                Set Label_Col_Offset to 2
-                Set Label_Justification_Mode to JMode_Right
-            End_Object
-            Object oREGISTRO_HH_GG is a dbForm
-                Entry_Item REGISTRO.HH_GG
-        
-                Set Server to oREGISTRO_DD
-                Set Location to 26 49
-                Set Size to 13 42
-                Set Label to "HH GG:"
-                Set Entry_State to False
-                Set Skip_State to True
-                Set Color to 4227327
-                Set Label_Col_Offset to 2
-                Set Label_Justification_Mode to JMode_Right
-            End_Object
-        End_Object
-
-        Object oDbGroupDIA is a dbGroup
-            Set Size to 56 319
+            Set Size to 42 319
             Set Location to 2 18
             Set Label to 'Total Dia'
             
              Function SUMA_INV Returns Number
                 Local Handle htabla hEjecucion 
                 Local String sQ
-                lOCAL Number nValor nValor2
+                lOCAL Number nValor nValor2 nPromedioPendiente
+                Local Integer iDayDiff 
                 Move '' to sQ
                 Append sQ " SELECT SUM(D.HH_INV) FROM DETALLE D INNER JOIN REGISTRO R ON R.NUMERO = D.REGISTRO INNER JOIN DIA DA ON DA.NUMERO = R.DIA  WHERE DA.PERIODO = '" PERIODO.CLAVE "'"
                 SQLFileConnect DIA to htabla
@@ -1091,6 +1130,23 @@ Object REGISTROS is a dbView
                 SQLClose hEjecucion
                 SQLDisconnect htabla
                 
+                Move '' to sQ
+                Append sQ " SELECT DATEDIFF(day, GETDATE(), FECHA_FIN) FROM PERIODO WHERE CLAVE = '" (Trim(PERIODO.CLAVE)) "'"
+                SQLFileConnect DIA to htabla
+                SQLOpen htabla to hEjecucion
+                SQLExecDirect hEjecucion sQ
+                Repeat
+                   SQLFileFetch hEjecucion
+                   If (SQLResult) Begin
+                      Get SQLColumnValue of hEjecucion   1 to iDayDiff
+                      Set Value of oDAYDIFF to iDayDiff
+                      Move ((Value(TOTAL_PENDIENTE)/75)/iDayDiff) to nPromedioPendiente
+                      Set Value of oPROM_META to nPromedioPendiente
+                   End
+                Until (not(SQLResult))
+                SQLClose hEjecucion
+                SQLDisconnect htabla
+                
                 Function_Return nValor
             End_Function
 
@@ -1115,12 +1171,13 @@ Object REGISTROS is a dbView
                 Set Color to 4227327
                 Set Label_Col_Offset to 2
                 Set Label_Justification_Mode to JMode_Right
+                Set Visible_State to False
             End_Object
             Object TOTAL_DIA is a dbForm
                 Entry_Item (DIA.TOTAL_HHGG+DIA.TOTAL_HHMM+(SUMA_INV(Self)))
                 Set Numeric_Mask item 0 to 8 2 ',*'
                 Set Size to 13 75
-                Set Location to 20 228
+                Set Location to 9 228
                 Set Label to "TOTAL DIA:"
                 Set Label_Col_Offset to 2
                 Set Label_Justification_Mode to JMode_Right
@@ -1131,9 +1188,9 @@ Object REGISTROS is a dbView
             Object oDIA_TOTAL_HHINV is a dbForm
                 Entry_Item (SUMA_INV(Self))
                 Set Numeric_Mask item 0 to 8 2 ',*'
-                Set Location to 38 73
+                Set Location to 23 73
                 Set Size to 13 50
-                Set Label to "HH INV:"
+                Set Label to "HH GG:"
                 Set Skip_State to True
                 Set Color to 4227327
                 Set Label_Col_Offset to 2
@@ -1159,11 +1216,12 @@ Object REGISTROS is a dbView
                 Set Color to 4227327
                 Set Label_Col_Offset to 2
                 Set Label_Justification_Mode to JMode_Right
+                Set Visible_State to False
             End_Object
             Object oDIA_TOTAL_HHINV is a dbForm
                 Entry_Item ((SUMA_INV(Self))*75)
                 Set Numeric_Mask item 0 to 8 2 ',*'
-                Set Location to 38 125
+                Set Location to 23 125
                 Set Size to 13 45
                 Set Skip_State to True
                 Set Color to 4227327
@@ -1175,59 +1233,41 @@ Object REGISTROS is a dbView
                 Entry_Item ((DIA.TOTAL_HHGG+DIA.TOTAL_HHMM+(SUMA_INV(Self)))*75)
                 Set Numeric_Mask item 0 to 8 2 ',*'
                 Set Size to 13 75
-                Set Location to 35 228
+                Set Location to 24 228
                 Set Label to "VALOR DIA:"
                 Set Label_Col_Offset to 2
                 Set Label_Justification_Mode to JMode_Right
             End_Object
         End_Object
-    End_Object
 
-    Object oRadioGroup2 is a RadioGroup
-        Set Location to 201 572
-        Set Size to 52 68
-        Set Label to 'Orden Actividad'
-        Set Color to 16772313
-    
-        Object oRadio1 is a Radio
-            Set Color to 16772313
-            Set Label to "Fecha"
-            Set Size to 10 49
-            Set Location to 10 5
-        End_Object
-    
-        Object oRadio2 is a Radio
-            Set Color to 16772313
-            Set Label to "Cliente"
-            Set Size to 10 49
-            Set Location to 22 5
+        Object oDAYDIFF is a dbForm
+            Set Numeric_Mask item 0 to 8 2 ',*'
+            Set Size to 13 52
+            Set Location to 10 486
+            Set Label to "DIAS FALTANTES:"
+            Set Label_Col_Offset to 2
+            Set Label_Justification_Mode to JMode_Right
         End_Object
 
-        Object oRadio4 is a Radio
-            Set Color to 16772313
-            Set Size to 10 50
-            Set Location to 35 5
-            Set Label to 'Realizado'
+        Object oLineControl1 is a LineControl
+            Set Size to 51 1
+            Set Location to 1 358
+            Set Horizontal_State to False
         End_Object
-    
-        Procedure Notify_Select_State Integer iToItem Integer iFromItem
-            Forward Send Notify_Select_State iToItem iFromItem
-            If (iToItem eq 0) Set Ordering of GRID_REGISTRO to 2
-            If (iToItem eq 1) Set Ordering of GRID_REGISTRO to 4
-            If (iToItem eq 2) Set Ordering of GRID_REGISTRO to 3
-            Send Beginning_of_Data to GRID_REGISTRO
-        End_Procedure
-    
-        // If you set Current_Radio, you must set it AFTER the
-        // radio objects have been created AND AFTER Notify_Select_State has been
-        // created. i.e. Set in bottom-code of object at the end!!
-    //    Set Current_Radio to 0
-    
+
+        Object oPROM_META is a dbForm
+            Set Numeric_Mask item 0 to 8 2 ',*'
+            Set Size to 13 52
+            Set Location to 29 486
+            Set Label to "PROMEDIO PARA META:"
+            Set Label_Col_Offset to 2
+            Set Label_Justification_Mode to JMode_Right
+        End_Object
     End_Object
 
     Object oCONTADOR is a dbContainer3d
         Set Size to 72 234
-        Set Location to 24 526
+        Set Location to 27 519
         Set Color to clAqua
         Set Popup_State to True 
 
@@ -1269,7 +1309,7 @@ Object REGISTROS is a dbView
             Set Size to 32 43
             Set Location to 17 134
             Set Label to "Obtener Detalle PENDIENTES"
-            Set Bitmap to 'IMPRIMIR.BMP' 
+            Set Bitmap to 'print2.BMP' 
         
             // fires when the button is clicked
             Procedure OnClick
@@ -1314,9 +1354,9 @@ Object REGISTROS is a dbView
 
     Object oButton2 is a Button
         Set Size to 23 30
-        Set Location to 231 716
+        Set Location to 2 723
         Set Label to 'oButton2'
-        Set Bitmap to 'reloj.bmp'
+        Set Bitmap to 'print3.bmp'
     
         // fires when the button is clicked
         Procedure OnClick
@@ -1327,13 +1367,14 @@ Object REGISTROS is a dbView
 
     Object oFILTRO is a Form
         Set Size to 13 100
-        Set Location to 2 594
+        Set Location to 348 502
         Set Label to 'filtro'
         Set Capslock_State to True 
         Set Border_Style to Border_Normal
         Set Label_Col_Offset to 2
         Set Label_Justification_Mode to JMode_Right
         Set Exit_msg to Salida
+        Set Visible_State to False
         Procedure Salida
             Set ps_Cliente to (Value(Self)) 
             Send OnConstrain to oDIA_DD
@@ -1343,5 +1384,61 @@ Object REGISTROS is a dbView
         End_Procedure
     
     End_Object
+
+    Object oTextBox1 is a TextBox
+        Set Size to 9 46
+        Set Location to 8 53
+        Set Label to "P E R I O D O : "
+//        Set FontItalics to True
+        Set FontWeight to fw_Bold
+    End_Object
+
+    Object oBUSCA_DESC is a Form
+        Set Size to 13 103
+        Set Location to 198 671
+        Set Border_Style to Border_Normal
+        Set Label to 'Buscar por Descripci¢n detalle'
+        Set Label_Col_Offset to 0
+        Set Label_Justification_Mode to JMode_Top
+        // OnChange is called on every changed character
+        Procedure BuscaDesc
+            String sValue
+        
+            Get Value to sValue
+            Set PS_DESCRIPCION to sValue
+            Send OnConstrain of oDIA_DD
+            Send OnConstrain of oREGISTRO_DD
+            Send OnConstrain of oDETALLE_DD
+            Send Beginning_of_Data to GRID_DIA
+            Send Beginning_of_Data to GRID_REGISTRO
+            Send Beginning_of_Data to GRID_DETALLE
+        End_Procedure
+    
+    End_Object
+    
+     Object oButton_SEARCH is a Button
+        Set Location to 214 671
+        Set Label to "Buscar"
+    
+        // fires when the button is clicked
+        Procedure OnClick
+            Send BuscaDesc of oBUSCA_DESC
+        End_Procedure
+    
+    End_Object
+
+    Object oButton3 is a Button
+        Set Location to 214 725
+        Set Label to "Limpiar"
+    
+        // fires when the button is clicked
+        Procedure OnClick
+            Set Value of oBUSCA_DESC to ''
+            Send BuscaDesc of oBUSCA_DESC
+        End_Procedure
+    
+    End_Object
+
+   
 
 Cd_End_Object

@@ -69,7 +69,7 @@ Object oMain is a Panel
             On_Item "Busqueda de Actividades"                    Send Activate_BUSQUEDA_ACTIVIDADES
             On_Item "Pendientes"                    Send Activate_PENDIENTES
             On_Item "Usuario"                    Send Activate_USUARIOS
-            On_Item "Registro 2 PRUEBA"                    Send Activate_RGSTR_MN
+            On_Item "Registro 2 PRUEBA"                    Send Activate_REGISTROS2
         End_Pull_Down
         
         DFCreate_Menu "&Reportes" ViewPopupMenu2 is a ViewPopupMenu
@@ -108,7 +108,7 @@ Object oMain is a Panel
         Use RGSTR_MN.vw
         //Use BITA_REPORT.rv
         //Use CONFIGURACION.vw
-        //Use REGISTROS2.vw
+        Use REGISTROS_2.vw
 
         Procedure Activate_About
             Send DoAbout "" "" "" "" ""
