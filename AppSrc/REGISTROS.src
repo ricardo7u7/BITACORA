@@ -69,7 +69,9 @@ Object oMain is a Panel
             On_Item "Busqueda de Actividades"                    Send Activate_BUSQUEDA_ACTIVIDADES
             On_Item "Pendientes"                    Send Activate_PENDIENTES
             On_Item "Usuario"                    Send Activate_USUARIOS
-            On_Item "Registro 2 PRUEBA"                    Send Activate_REGISTROS2
+            //On_Item "Registro 2 PRUEBA"                    Send Activate_REGISTROS2 //Activate_BITACORA_BUSQUEDA
+            On_Item "Busqueda / Liquidaci¢n - An lisis"                    Send Activate_BITACORA_BUSQUEDA
+            On_Item "An lisis de Periodos"                    Send Activate_BITACORA_ANALISIS
         End_Pull_Down
         
         DFCreate_Menu "&Reportes" ViewPopupMenu2 is a ViewPopupMenu
@@ -108,7 +110,9 @@ Object oMain is a Panel
         Use RGSTR_MN.vw
         //Use BITA_REPORT.rv
         //Use CONFIGURACION.vw
-        Use REGISTROS_2.vw
+        //Use REGISTROS_2.vw
+        Use BITACORA_BUSQUEDA.vw
+        Use BITACORA_ANALISIS.vw
 
         Procedure Activate_About
             Send DoAbout "" "" "" "" ""
